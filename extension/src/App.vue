@@ -8,9 +8,12 @@ const stages: Stage[] = [
 const activeNav = ref('视频')
 const creator = ref('影视飓风')
 const importing = ref(false)
-const progress = ref(72)
-const stageIndex = ref(2)
-const taskState = ref('正在整理第 216 / 300 个视频')
+const progress = ref(0)
+const stageIndex = ref(0)
+const taskState = ref('正在连接 EchoLens 后端')
+const taskId = ref('')
+const corpusStats = ref({ comments: 0, danmaku: 0, subtitles: 0 })
+let taskEvents: EventSource | null = null
 const providers = ref([{ name: 'DeepSeek', model: 'deepseek-chat', state: '主力' }, { name: 'OpenRouter', model: '备用线路', state: '备用' }])
 const videos = ref([
   { title: '如果把城市装进一台相机，会发生什么？', meta: '18:42 · 2,184 条反馈', score: '8.7', status: '已完成' },
@@ -18,8 +21,30 @@ const videos = ref([
   { title: '一场关于未来生活的真实实验', meta: '16:08 · 正在整理语料', score: '—', status: '分析中' }
 ])
 const currentStage = computed(() => stages[stageIndex.value])
-function startImport() { importing.value = true; taskState.value = '小机器人正在整理观众回声' }
-function finishImport() { importing.value = false; progress.value = 100; stageIndex.value = 3; taskState.value = '语料已就绪，可以开始复盘' }
+async function startImport() {
+  importing.value = true; taskState.value = '小机器人正在连接任务队列'
+  try {
+    const response = await fetch('http://127.0.0.1:8080/v1/tasks', { method: 'POST' })
+    if (!response.ok) throw new Error('任务创建失败')
+    const task = await response.json()
+    taskId.value = task.taskId
+    applyProgress(task)
+    taskEvents?.close()
+    taskEvents = new EventSource('http://127.0.0.1:8080/v1/tasks/' + encodeURIComponent(task.taskId) + '/events')
+    taskEvents.addEventListener('task.snapshot', event => applyProgress(JSON.parse((event as MessageEvent).data)))
+    taskEvents.onerror = () => { taskState.value = '实时连接中断，正在保留当前进度' }
+  } catch (error) {
+    taskState.value = error instanceof Error ? error.message : '任务创建失败'
+  }
+}
+function applyProgress(task: any) {
+  progress.value = task.percent ?? 0
+  stageIndex.value = task.state === 'generating_review' ? 3 : task.state === 'completed' ? 4 : task.currentStage === 'extracting_subtitles' ? 2 : 1
+  taskState.value = task.state === 'completed' ? '语料已就绪，可以开始复盘' : task.currentItem ? '正在整理第 ' + task.completed + ' / ' + task.total + ' 个视频' : '正在整理观众回声'
+  corpusStats.value = { comments: task.comments ?? 0, danmaku: task.danmaku ?? 0, subtitles: task.subtitles ?? 0 }
+  if (task.state === 'completed' || task.state === 'cancelled' || task.state === 'failed') { importing.value = false; taskEvents?.close() }
+}
+function finishImport() { importing.value = false; progress.value = 100; stageIndex.value = 4; taskState.value = '语料已就绪，可以开始复盘'; taskEvents?.close() }
 </script>
 <template>
   <main class="shell">
@@ -33,7 +58,7 @@ function finishImport() { importing.value = false; progress.value = 100; stageIn
     <section v-if="importing" class="import-console">
       <div class="console-head"><div><span class="eyebrow">CONTENT ARCHAEOLOGY</span><h1>正在认识「{{ creator }}」</h1></div><span class="robot">▣</span></div>
       <div class="progress-wrap"><div class="progress-label"><strong>{{ progress }}%</strong><span>{{ taskState }}</span></div><div class="progress-track"><div class="progress-fill" :style="{width: progress + '%'}"><span class="runner">●</span></div></div></div>
-      <div class="stats"><span><b>12,480</b> 评论</span><span><b>3,210</b> 弹幕</span><span><b>184</b> 字幕摘要</span></div>
+      <div class="stats"><span><b>{{ corpusStats.comments.toLocaleString() }}</b> 评论</span><span><b>{{ corpusStats.danmaku.toLocaleString() }}</b> 弹幕</span><span><b>{{ corpusStats.subtitles.toLocaleString() }}</b> 字幕摘要</span></div>
       <div class="stage-row"><span v-for="(stage, i) in stages" :key="stage.label" :class="['stage', {done: i < stageIndex, current: i === stageIndex}]"><i>{{ i < stageIndex ? '✓' : stage.icon }}</i>{{ stage.label }}</span></div>
       <div class="console-foot"><span>当前线路：<b>DeepSeek</b> · {{ currentStage.label }}</span><button class="text-btn" @click="finishImport">完成演示</button></div>
     </section>
