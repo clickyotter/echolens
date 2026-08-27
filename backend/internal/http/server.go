@@ -29,7 +29,7 @@ func newServer(persister tasks.Persister) *Server {
 	r.Register(ai.NewMockProvider(ai.Config{Name: "mock", Protocol: ai.ProtocolOpenAICompatible, Model: "echolens-mock"}))
 	routes := []ai.Route{}
 	for _, c := range ai.ProviderFromEnv() {
-		if c.APIKey != "" || c.Protocol == ai.ProtocolOllama {
+		if c.APIKey != "" {
 			r.Register(ai.NewHTTPProvider(c))
 			routes = append(routes, ai.Route{Provider: c.Name, Model: c.Model})
 		}
