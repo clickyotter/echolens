@@ -62,6 +62,12 @@ func (s *Store) Creators() []Creator {
 	}
 	return out
 }
+func (s *Store) PutVideo(v Video) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.videos[v.CreatorUID] = append(s.videos[v.CreatorUID], v)
+}
+
 func (s *Store) Videos(uid string) []Video {
 	s.mu.RLock()
 	defer s.mu.RUnlock()

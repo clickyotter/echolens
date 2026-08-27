@@ -21,6 +21,18 @@ func TestFetchVideoMapsPublicResponse(t *testing.T) {
 		t.Fatalf("unexpected video: %#v", v)
 	}
 }
+func TestFetchVideosMapsList(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("content-type", "application/json")
+		w.Write([]byte(`{"code":0,"message":"0","data":{"list":{"vlist":[{"bvid":"BV1","title":"视频一","length":"03:12","play":99}]}}}`))
+	}))
+	defer server.Close()
+	videos, err := NewBilibiliClient(server.URL).FetchVideos(context.Background(), "9", 1, 30)
+	if err != nil || len(videos) != 1 || videos[0].BVID != "BV1" || videos[0].FeedbackCount != 99 {
+		t.Fatalf("unexpected videos: %#v %v", videos, err)
+	}
+}
+
 func TestFetchCreatorRejectsAPIError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`{"code":-404,"message":"not found","data":null}`))

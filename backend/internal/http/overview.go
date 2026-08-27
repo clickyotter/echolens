@@ -32,5 +32,16 @@ func (s *Server) importCreatorHandler(w http.ResponseWriter, r *http.Request) {
 	if s.contentRepo != nil {
 		_ = s.contentRepo.SaveCreator(context.Background(), creator)
 	}
+	videos, err := s.bilibili.FetchVideos(context.Background(), uid, 1, 30)
+	if err != nil {
+		writeError(w, 502, "VIDEO_LIST_FETCH_FAILED", err.Error())
+		return
+	}
+	for _, video := range videos {
+		s.content.PutVideo(video)
+		if s.contentRepo != nil {
+			_ = s.contentRepo.SaveVideo(context.Background(), video)
+		}
+	}
 	s.tasksList(w, r)
 }
