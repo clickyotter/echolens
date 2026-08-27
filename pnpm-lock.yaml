@@ -23,6 +23,21 @@ importers:
 
   packages/dsh-plugin: {}
 
+  web:
+    dependencies:
+      '@vitejs/plugin-vue':
+        specifier: ^5.2.1
+        version: 5.2.1(vite@6.4.3)(vue@3.5.41(typescript@5.7.2))
+      typescript:
+        specifier: ^5.7.2
+        version: 5.7.2
+      vite:
+        specifier: ^6.1.0
+        version: 6.4.3
+      vue:
+        specifier: ^3.5.13
+        version: 3.5.41(typescript@5.7.2)
+
 packages:
 
   '@babel/helper-string-parser@7.29.7':
