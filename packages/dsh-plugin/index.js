@@ -24,6 +24,10 @@ export function apply(ctx, config = {}) {
     tool('echolens_list_providers', '列出当前 EchoLens 可用的 AI Provider。', schema({}), () => request(config, '/v1/providers')),
     tool('echolens_list_videos', '查询指定 UP 主的视频列表。', schema({ creatorUid: { type: 'string' } }, ['creatorUid']), args => request(config, '/v1/creators/' + encodeURIComponent(args.creatorUid) + '/videos')),
     tool('echolens_get_report', '读取指定分析运行的复盘报告。', schema({ runId: { type: 'string' } }, ['runId']), args => request(config, '/v1/analysis/' + encodeURIComponent(args.runId) + '/report')),
+    tool('echolens_list_personas', '查询 UP 主的观众画像。', schema({ creatorUid: { type: 'string' } }, ['creatorUid']), args => request(config, '/v1/creators/' + encodeURIComponent(args.creatorUid) + '/personas')),
+    tool('echolens_get_overview', '查询 UP 主的历史分析概览。', schema({ creatorUid: { type: 'string' } }, ['creatorUid']), args => request(config, '/v1/overview?creatorUid=' + encodeURIComponent(args.creatorUid))),
+    tool('echolens_get_history', '查询 UP 主的历史分析记录。', schema({ creatorUid: { type: 'string' } }, ['creatorUid']), args => request(config, '/v1/history?creatorUid=' + encodeURIComponent(args.creatorUid))),
+    tool('echolens_start_conversation', '基于观众画像开始一次 EchoLens 对话。', schema({ creatorUid: { type: 'string' }, personaId: { type: 'string' }, message: { type: 'string' } }, ['creatorUid', 'personaId']), args => request(config, '/v1/conversations', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(args) })),
   ]
   const disposers = tools.map(item => ctx.tools.register(item))
   return () => disposers.forEach(dispose => dispose?.())
