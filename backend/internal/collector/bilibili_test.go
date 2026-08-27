@@ -1,0 +1,32 @@
+package collector
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+func TestFetchVideoMapsPublicResponse(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("content-type", "application/json")
+		w.Write([]byte(`{"code":0,"message":"0","data":{"bvid":"BVTEST","title":"测试视频","duration":123,"owner":{"mid":946974}}}`))
+	}))
+	defer server.Close()
+	v, err := NewBilibiliClient(server.URL).FetchVideo(context.Background(), "BVTEST")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.BVID != "BVTEST" || v.CreatorUID != "946974" || v.Duration != 123 {
+		t.Fatalf("unexpected video: %#v", v)
+	}
+}
+func TestFetchCreatorRejectsAPIError(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"code":-404,"message":"not found","data":null}`))
+	}))
+	defer server.Close()
+	if _, err := NewBilibiliClient(server.URL).FetchCreator(context.Background(), "1"); err == nil {
+		t.Fatal("expected api error")
+	}
+}

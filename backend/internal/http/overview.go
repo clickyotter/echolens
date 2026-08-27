@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 	"strings"
 )
@@ -22,6 +23,14 @@ func (s *Server) importCreatorHandler(w http.ResponseWriter, r *http.Request) {
 	if uid == "" {
 		uid = "946974"
 	}
-	_ = uid
+	creator, err := s.bilibili.FetchCreator(context.Background(), uid)
+	if err != nil {
+		writeError(w, 502, "CREATOR_FETCH_FAILED", err.Error())
+		return
+	}
+	s.content.PutCreator(creator)
+	if s.contentRepo != nil {
+		_ = s.contentRepo.SaveCreator(context.Background(), creator)
+	}
 	s.tasksList(w, r)
 }

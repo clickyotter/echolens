@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"github.com/FlashPoint007/echolens/backend/internal/ai"
+	"github.com/FlashPoint007/echolens/backend/internal/collector"
 	"github.com/FlashPoint007/echolens/backend/internal/content"
 	"github.com/FlashPoint007/echolens/backend/internal/tasks"
 	"net/http"
@@ -22,6 +23,7 @@ type Server struct {
 	contentRepo *content.Repository
 	processor   *tasks.Processor
 	router      *ai.Router
+	bilibili    *collector.BilibiliClient
 }
 
 func NewServer() *Server                               { return newServer(nil, nil) }
@@ -47,7 +49,7 @@ func newServer(persister tasks.Persister, contentRepo *content.Repository) *Serv
 	vault, _ := ai.NewKeyVault(secret)
 	store := tasks.NewStore()
 	router := ai.NewRouter(r, map[string][]ai.Route{"conversation": routes, "analysis": routes})
-	return &Server{tasks: store, providers: r, router: router, keys: ai.NewKeyStore(vault), persister: persister, content: content.NewStore(), contentRepo: contentRepo, processor: &tasks.Processor{Store: store, Persist: persister}}
+	return &Server{tasks: store, providers: r, router: router, keys: ai.NewKeyStore(vault), persister: persister, content: content.NewStore(), contentRepo: contentRepo, processor: &tasks.Processor{Store: store, Persist: persister}, bilibili: collector.NewBilibiliClient(os.Getenv("ECHOLENS_BILIBILI_API_URL"))}
 }
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
