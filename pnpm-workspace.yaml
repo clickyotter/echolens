@@ -1,5 +1,6 @@
 packages:
   - extension
+  - web
   - packages/*
 allowBuilds:
   esbuild: true
