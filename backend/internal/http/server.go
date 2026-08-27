@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"github.com/FlashPoint007/echolens/backend/internal/ai"
 	"github.com/FlashPoint007/echolens/backend/internal/content"
@@ -13,18 +14,22 @@ import (
 )
 
 type Server struct {
-	tasks     *tasks.Store
-	providers *ai.Registry
-	keys      *ai.KeyStore
-	persister tasks.Persister
-	content   *content.Store
-	processor *tasks.Processor
-	router    *ai.Router
+	tasks       *tasks.Store
+	providers   *ai.Registry
+	keys        *ai.KeyStore
+	persister   tasks.Persister
+	content     *content.Store
+	contentRepo *content.Repository
+	processor   *tasks.Processor
+	router      *ai.Router
 }
 
-func NewServer() *Server                               { return newServer(nil) }
-func NewServerWithPersister(p tasks.Persister) *Server { return newServer(p) }
-func newServer(persister tasks.Persister) *Server {
+func NewServer() *Server                               { return newServer(nil, nil) }
+func NewServerWithPersister(p tasks.Persister) *Server { return newServer(p, nil) }
+func NewServerWithDB(db *sql.DB) *Server {
+	return newServer(tasks.NewRepository(db), content.NewRepository(db))
+}
+func newServer(persister tasks.Persister, contentRepo *content.Repository) *Server {
 	r := ai.NewRegistry()
 	r.Register(ai.NewMockProvider(ai.Config{Name: "mock", Protocol: ai.ProtocolOpenAICompatible, Model: "echolens-mock"}))
 	routes := []ai.Route{}
@@ -42,7 +47,7 @@ func newServer(persister tasks.Persister) *Server {
 	vault, _ := ai.NewKeyVault(secret)
 	store := tasks.NewStore()
 	router := ai.NewRouter(r, map[string][]ai.Route{"conversation": routes, "analysis": routes})
-	return &Server{tasks: store, providers: r, router: router, keys: ai.NewKeyStore(vault), persister: persister, content: content.NewStore(), processor: &tasks.Processor{Store: store, Persist: persister}}
+	return &Server{tasks: store, providers: r, router: router, keys: ai.NewKeyStore(vault), persister: persister, content: content.NewStore(), contentRepo: contentRepo, processor: &tasks.Processor{Store: store, Persist: persister}}
 }
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
