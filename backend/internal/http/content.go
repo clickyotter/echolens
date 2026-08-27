@@ -61,8 +61,7 @@ func (s *Server) conversationsHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if body.Message != "" {
-		provider, _ := s.providers.Get("mock")
-		result, err := provider.Complete(r.Context(), ai.CompletionRequest{Messages: []ai.Message{{Role: "user", Content: body.Message}}})
+		result, _, err := s.router.Complete(r.Context(), "conversation", ai.CompletionRequest{Messages: []ai.Message{{Role: "user", Content: body.Message}}})
 		if err == nil {
 			opening = result.Content
 		}

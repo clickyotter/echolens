@@ -19,6 +19,7 @@ type Server struct {
 	persister tasks.Persister
 	content   *content.Store
 	processor *tasks.Processor
+	router    *ai.Router
 }
 
 func NewServer() *Server                               { return newServer(nil) }
@@ -26,18 +27,22 @@ func NewServerWithPersister(p tasks.Persister) *Server { return newServer(p) }
 func newServer(persister tasks.Persister) *Server {
 	r := ai.NewRegistry()
 	r.Register(ai.NewMockProvider(ai.Config{Name: "mock", Protocol: ai.ProtocolOpenAICompatible, Model: "echolens-mock"}))
+	routes := []ai.Route{}
 	for _, c := range ai.ProviderFromEnv() {
 		if c.APIKey != "" || c.Protocol == ai.ProtocolOllama {
 			r.Register(ai.NewHTTPProvider(c))
+			routes = append(routes, ai.Route{Provider: c.Name, Model: c.Model})
 		}
 	}
+	routes = append(routes, ai.Route{Provider: "mock", Model: "echolens-mock"})
 	secret := []byte(os.Getenv("ECHOLENS_KEY_ENCRYPTION_SECRET"))
 	if len(secret) != 32 {
 		secret = []byte("01234567890123456789012345678901")
 	}
 	vault, _ := ai.NewKeyVault(secret)
 	store := tasks.NewStore()
-	return &Server{tasks: store, providers: r, keys: ai.NewKeyStore(vault), persister: persister, content: content.NewStore(), processor: &tasks.Processor{Store: store, Persist: persister}}
+	router := ai.NewRouter(r, map[string][]ai.Route{"conversation": routes, "analysis": routes})
+	return &Server{tasks: store, providers: r, router: router, keys: ai.NewKeyStore(vault), persister: persister, content: content.NewStore(), processor: &tasks.Processor{Store: store, Persist: persister}}
 }
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
