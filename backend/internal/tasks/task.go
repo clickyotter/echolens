@@ -59,3 +59,15 @@ func (s *Store) Transition(id string, state State) (Progress, bool) {
 	s.items[id] = p
 	return p, true
 }
+
+func (s *Store) Update(id string, fn func(*Progress)) (Progress, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.items[id]
+	if !ok {
+		return Progress{}, false
+	}
+	fn(&p)
+	s.items[id] = p
+	return p, true
+}

@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-func streamTask(w http.ResponseWriter, r *http.Request, p tasks.Progress) {
+func streamTask(w http.ResponseWriter, r *http.Request, get func() (tasks.Progress, bool)) {
 	flusher, ok := w.(http.Flusher)
 	if !ok {
 		writeError(w, 500, "SSE_UNSUPPORTED", "streaming is not supported")
@@ -24,13 +24,23 @@ func streamTask(w http.ResponseWriter, r *http.Request, p tasks.Progress) {
 		fmt.Fprintf(w, "event: %s\ndata: %s\n\n", event, data)
 		flusher.Flush()
 	}
-	send("task.snapshot", p)
-	for i := 0; i < 3; i++ {
+	if p, ok := get(); ok {
+		send("task.snapshot", p)
+	}
+	for i := 0; i < 12; i++ {
 		select {
 		case <-r.Context().Done():
 			return
 		case <-ticker.C:
+			p, ok := get()
+			if !ok {
+				return
+			}
 			send("task.snapshot", p)
+			if p.State == tasks.Completed || p.State == tasks.Cancelled || p.State == tasks.Failed {
+				send("task.done", p)
+				return
+			}
 		}
 	}
 	send("task.keepalive", map[string]bool{"done": true})
