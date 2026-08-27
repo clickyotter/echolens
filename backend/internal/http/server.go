@@ -14,9 +14,12 @@ type Server struct {
 	tasks     *tasks.Store
 	providers *ai.Registry
 	keys      *ai.KeyStore
+	persister tasks.Persister
 }
 
-func NewServer() *Server {
+func NewServer() *Server                               { return newServer(nil) }
+func NewServerWithPersister(p tasks.Persister) *Server { return newServer(p) }
+func newServer(persister tasks.Persister) *Server {
 	r := ai.NewRegistry()
 	r.Register(ai.NewMockProvider(ai.Config{Name: "mock", Protocol: ai.ProtocolOpenAICompatible, Model: "echolens-mock"}))
 	for _, c := range ai.ProviderFromEnv() {
@@ -29,7 +32,7 @@ func NewServer() *Server {
 		secret = []byte("01234567890123456789012345678901")
 	}
 	vault, _ := ai.NewKeyVault(secret)
-	return &Server{tasks: tasks.NewStore(), providers: r, keys: ai.NewKeyStore(vault)}
+	return &Server{tasks: tasks.NewStore(), providers: r, keys: ai.NewKeyStore(vault), persister: persister}
 }
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
@@ -89,6 +92,9 @@ func (s *Server) tasksList(w http.ResponseWriter, r *http.Request) {
 	id := fmtID()
 	p := tasks.Progress{ID: id, Type: "creator_import", State: tasks.Collecting, Total: 300, Completed: 216, Failed: 3, Percent: 72, CurrentItem: "BV1-echo", CurrentStage: "extracting_subtitles", EstimatedSeconds: 480, Comments: 12480, Danmaku: 3210, Subtitles: 184}
 	s.tasks.Put(p)
+	if s.persister != nil {
+		_ = s.persister.Save(r.Context(), p)
+	}
 	writeJSON(w, 202, p)
 }
 func (s *Server) taskAction(w http.ResponseWriter, r *http.Request) {
@@ -134,6 +140,9 @@ func (s *Server) taskAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if p, ok := s.tasks.Transition(id, state); ok {
+		if s.persister != nil {
+			_ = s.persister.Save(r.Context(), p)
+		}
 		writeJSON(w, 200, p)
 		return
 	}
