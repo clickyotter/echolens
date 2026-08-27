@@ -65,6 +65,12 @@ func (s *Store) Videos(uid string) []Video {
 	defer s.mu.RUnlock()
 	return append([]Video(nil), s.videos[uid]...)
 }
+func (s *Store) PutReport(report Report) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.reports[report.RunID] = report
+}
+
 func (s *Store) Report(id string) (Report, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()

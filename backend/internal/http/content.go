@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/FlashPoint007/echolens/backend/internal/ai"
+	"github.com/FlashPoint007/echolens/backend/internal/content"
 	"net/http"
 	"strings"
 	"time"
@@ -28,6 +29,25 @@ func (s *Server) creatorsHandler(w http.ResponseWriter, r *http.Request) {
 	writeError(w, 404, "CONTENT_NOT_FOUND", "creator resource not found")
 }
 func (s *Server) analysisHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodPost {
+		var body struct {
+			BVID       string `json:"bvid"`
+			CreatorUID string `json:"creatorUid"`
+		}
+		if json.NewDecoder(r.Body).Decode(&body) != nil || body.BVID == "" {
+			writeError(w, 400, "INVALID_ANALYSIS", "bvid is required")
+			return
+		}
+		result, provider, err := s.router.Complete(r.Context(), "analysis", ai.CompletionRequest{Messages: []ai.Message{{Role: "user", Content: "请分析视频 " + body.BVID + " 的观众反馈并给出简洁摘要。"}}})
+		if err != nil {
+			writeError(w, 502, "AI_PROVIDER_FAILED", err.Error())
+			return
+		}
+		runID := fmt.Sprintf("run-%d", time.Now().UnixNano())
+		s.content.PutReport(content.Report{RunID: runID, BVID: body.BVID, Summary: result.Content, Strengths: []string{}, Weaknesses: []string{}, Suggestions: []string{}, Sentiment: map[string]float64{}})
+		writeJSON(w, 202, map[string]any{"runId": runID, "bvid": body.BVID, "provider": provider, "state": "completed"})
+		return
+	}
 	path := strings.Trim(strings.TrimPrefix(r.URL.Path, "/v1/analysis/"), "/")
 	parts := strings.Split(path, "/")
 	if len(parts) == 2 && parts[1] == "report" {
