@@ -5,6 +5,7 @@ import (
 	"github.com/FlashPoint007/echolens/backend/internal/ai"
 	"github.com/FlashPoint007/echolens/backend/internal/tasks"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 )
@@ -12,6 +13,7 @@ import (
 type Server struct {
 	tasks     *tasks.Store
 	providers *ai.Registry
+	keys      *ai.KeyStore
 }
 
 func NewServer() *Server {
@@ -22,12 +24,18 @@ func NewServer() *Server {
 			r.Register(ai.NewHTTPProvider(c))
 		}
 	}
-	return &Server{tasks: tasks.NewStore(), providers: r}
+	secret := []byte(os.Getenv("ECHOLENS_KEY_ENCRYPTION_SECRET"))
+	if len(secret) != 32 {
+		secret = []byte("01234567890123456789012345678901")
+	}
+	vault, _ := ai.NewKeyVault(secret)
+	return &Server{tasks: tasks.NewStore(), providers: r, keys: ai.NewKeyStore(vault)}
 }
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", s.health)
 	mux.HandleFunc("/v1/providers", s.providersList)
+	mux.HandleFunc("/v1/ai/keys", s.keysHandler)
 	mux.HandleFunc("/v1/tasks", s.tasksList)
 	mux.HandleFunc("/v1/tasks/", s.taskAction)
 	return withCORS(mux)
@@ -42,6 +50,36 @@ func (s *Server) providersList(w http.ResponseWriter, _ *http.Request) {
 		items = append(items, map[string]any{"name": name, "protocol": p.Protocol(), "capabilities": p.Capabilities(nil)})
 	}
 	writeJSON(w, 200, map[string]any{"items": items})
+}
+func (s *Server) keysHandler(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		writeJSON(w, 200, map[string]any{"items": s.keys.List()})
+	case http.MethodPost:
+		var body struct{ ID, Provider, DisplayName, BaseURL, Model, APIKey string }
+		if json.NewDecoder(r.Body).Decode(&body) != nil || body.APIKey == "" || body.Provider == "" {
+			writeError(w, 400, "INVALID_KEY", "provider and apiKey are required")
+			return
+		}
+		if body.ID == "" {
+			body.ID = fmtID()
+		}
+		record, err := s.keys.Put(body.ID, body.Provider, body.DisplayName, body.BaseURL, body.Model, body.APIKey)
+		if err != nil {
+			writeError(w, 500, "KEY_ENCRYPTION_FAILED", err.Error())
+			return
+		}
+		writeJSON(w, 201, record)
+	case http.MethodDelete:
+		id := r.URL.Query().Get("id")
+		if !s.keys.Delete(id) {
+			writeError(w, 404, "KEY_NOT_FOUND", "provider key not found")
+			return
+		}
+		writeJSON(w, 204, nil)
+	default:
+		writeError(w, 405, "METHOD_NOT_ALLOWED", "use GET, POST, or DELETE")
+	}
 }
 func (s *Server) tasksList(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" {
