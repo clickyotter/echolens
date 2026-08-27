@@ -5,6 +5,7 @@ import (
 	"github.com/FlashPoint007/echolens/backend/internal/ai"
 	"github.com/FlashPoint007/echolens/backend/internal/tasks"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -16,9 +17,9 @@ type Server struct {
 func NewServer() *Server {
 	r := ai.NewRegistry()
 	r.Register(ai.NewMockProvider(ai.Config{Name: "mock", Protocol: ai.ProtocolOpenAICompatible, Model: "echolens-mock"}))
-	for _, config := range ai.ProviderFromEnv() {
-		if config.APIKey != "" || config.Protocol == ai.ProtocolOllama {
-			r.Register(ai.NewHTTPProvider(config))
+	for _, c := range ai.ProviderFromEnv() {
+		if c.APIKey != "" || c.Protocol == ai.ProtocolOllama {
+			r.Register(ai.NewHTTPProvider(c))
 		}
 	}
 	return &Server{tasks: tasks.NewStore(), providers: r}
@@ -28,32 +29,83 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("/healthz", s.health)
 	mux.HandleFunc("/v1/providers", s.providersList)
 	mux.HandleFunc("/v1/tasks", s.tasksList)
-	mux.HandleFunc("/v1/tasks/", s.taskGet)
-	return mux
+	mux.HandleFunc("/v1/tasks/", s.taskAction)
+	return withCORS(mux)
 }
 func (s *Server) health(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, 200, map[string]string{"status": "ok"})
 }
 func (s *Server) providersList(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, 200, map[string]any{"items": s.providers.Names()})
+	items := make([]map[string]any, 0)
+	for _, name := range s.providers.Names() {
+		p, _ := s.providers.Get(name)
+		items = append(items, map[string]any{"name": name, "protocol": p.Protocol(), "capabilities": p.Capabilities(nil)})
+	}
+	writeJSON(w, 200, map[string]any{"items": items})
 }
-func (s *Server) tasksList(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) tasksList(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "POST" {
+		writeError(w, 405, "METHOD_NOT_ALLOWED", "use POST to create a task")
+		return
+	}
 	id := fmtID()
 	p := tasks.Progress{ID: id, Type: "creator_import", State: tasks.Collecting, Total: 300, Completed: 216, Failed: 3, Percent: 72, CurrentItem: "BV1-echo", CurrentStage: "extracting_subtitles", EstimatedSeconds: 480, Comments: 12480, Danmaku: 3210, Subtitles: 184}
 	s.tasks.Put(p)
 	writeJSON(w, 202, p)
 }
-func (s *Server) taskGet(w http.ResponseWriter, r *http.Request) {
-	id := r.URL.Path[len("/v1/tasks/"):]
-	if p, ok := s.tasks.Get(id); ok {
+func (s *Server) taskAction(w http.ResponseWriter, r *http.Request) {
+	id := strings.TrimPrefix(r.URL.Path, "/v1/tasks/")
+	if id == "" {
+		writeError(w, 400, "INVALID_TASK_ID", "task id is required")
+		return
+	}
+	if r.Method == "GET" {
+		if p, ok := s.tasks.Get(id); ok {
+			writeJSON(w, 200, p)
+			return
+		}
+		writeError(w, 404, "TASK_NOT_FOUND", "task not found")
+		return
+	}
+	action := strings.TrimSuffix(r.URL.Path, "/")[len("/v1/tasks/"+id):]
+	state := tasks.Paused
+	switch action {
+	case "/pause":
+		state = tasks.Paused
+	case "/resume":
+		state = tasks.Collecting
+	case "/cancel":
+		state = tasks.Cancelled
+	case "/retry":
+		state = tasks.Collecting
+	default:
+		writeError(w, 404, "ACTION_NOT_FOUND", "unknown task action")
+		return
+	}
+	if p, ok := s.tasks.Transition(id, state); ok {
 		writeJSON(w, 200, p)
 		return
 	}
-	writeJSON(w, 404, map[string]string{"error": "task not found"})
+	writeError(w, 404, "TASK_NOT_FOUND", "task not found")
 }
-func fmtID() string { return "task-" + time.Now().Format("20060102150405") }
+func fmtID() string { return "task-" + time.Now().Format("20060102150405.000") }
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(v)
+}
+func writeError(w http.ResponseWriter, status int, code, message string) {
+	writeJSON(w, status, map[string]any{"error": map[string]string{"code": code, "message": message}})
+}
+func withCORS(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, Idempotency-Key")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }

@@ -42,3 +42,20 @@ func (s *Store) Get(id string) (Progress, bool) {
 	p, ok := s.items[id]
 	return p, ok
 }
+
+func (s *Store) Transition(id string, state State) (Progress, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, ok := s.items[id]
+	if !ok {
+		return Progress{}, false
+	}
+	p.State = state
+	if state == Completed {
+		p.Percent = 100
+		p.Completed = p.Total
+		p.EstimatedSeconds = 0
+	}
+	s.items[id] = p
+	return p, true
+}
