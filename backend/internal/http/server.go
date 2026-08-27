@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"github.com/FlashPoint007/echolens/backend/internal/ai"
+	"github.com/FlashPoint007/echolens/backend/internal/content"
 	"github.com/FlashPoint007/echolens/backend/internal/tasks"
 	"net/http"
 	"os"
@@ -15,6 +16,7 @@ type Server struct {
 	providers *ai.Registry
 	keys      *ai.KeyStore
 	persister tasks.Persister
+	content   *content.Store
 }
 
 func NewServer() *Server                               { return newServer(nil) }
@@ -32,7 +34,7 @@ func newServer(persister tasks.Persister) *Server {
 		secret = []byte("01234567890123456789012345678901")
 	}
 	vault, _ := ai.NewKeyVault(secret)
-	return &Server{tasks: tasks.NewStore(), providers: r, keys: ai.NewKeyStore(vault), persister: persister}
+	return &Server{tasks: tasks.NewStore(), providers: r, keys: ai.NewKeyStore(vault), persister: persister, content: content.NewStore()}
 }
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
@@ -41,6 +43,10 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("/v1/ai/keys", s.keysHandler)
 	mux.HandleFunc("/v1/tasks", s.tasksList)
 	mux.HandleFunc("/v1/tasks/", s.taskAction)
+	mux.HandleFunc("/v1/creators", s.creatorsHandler)
+	mux.HandleFunc("/v1/creators/", s.creatorsHandler)
+	mux.HandleFunc("/v1/analysis/", s.analysisHandler)
+	mux.HandleFunc("/v1/conversations", s.conversationsHandler)
 	return withCORS(mux)
 }
 func (s *Server) health(w http.ResponseWriter, _ *http.Request) {
