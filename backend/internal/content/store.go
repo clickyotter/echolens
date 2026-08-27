@@ -51,6 +51,8 @@ func NewStore() *Store {
 	s.personas[c.UID] = []Persona{{ID: "core-fan", Name: "长期影像党", Share: .42, Tags: []string{"器材", "幕后", "叙事"}, Opening: "我最在意你们为什么这样拍，以及每次选择背后的取舍。"}, {ID: "curious-viewer", Name: "好奇体验派", Share: .31, Tags: []string{"旅行", "体验", "实用"}, Opening: "我会被新鲜体验吸引，也希望得到可以照着做的信息。"}}
 	return s
 }
+func (s *Store) PutCreator(c Creator) { s.mu.Lock(); defer s.mu.Unlock(); s.creators[c.UID] = c }
+
 func (s *Store) Creators() []Creator {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
