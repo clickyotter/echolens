@@ -64,6 +64,33 @@ func (c *BilibiliClient) FetchVideo(ctx context.Context, bvid string) (content.V
 	}
 	return content.Video{BVID: data.BVID, CreatorUID: fmt.Sprint(data.Owner.MID), Title: data.Title, Duration: data.Duration, Status: "pending"}, nil
 }
+func (c *BilibiliClient) FetchVideos(ctx context.Context, uid string, page, pageSize int) ([]content.Video, error) {
+	if page < 1 {
+		page = 1
+	}
+	if pageSize <= 0 || pageSize > 50 {
+		pageSize = 30
+	}
+	var data struct {
+		List struct {
+			VList []struct {
+				BVID   string `json:"bvid"`
+				Title  string `json:"title"`
+				Length string `json:"length"`
+				Play   int    `json:"play"`
+			} `json:"vlist"`
+		} `json:"list"`
+	}
+	if err := c.get(ctx, "/x/space/arc/search", url.Values{"mid": {uid}, "pn": {fmt.Sprint(page)}, "ps": {fmt.Sprint(pageSize)}}, &data); err != nil {
+		return nil, err
+	}
+	videos := make([]content.Video, 0, len(data.List.VList))
+	for _, item := range data.List.VList {
+		videos = append(videos, content.Video{BVID: item.BVID, CreatorUID: uid, Title: item.Title, FeedbackCount: item.Play, Status: "pending"})
+	}
+	return videos, nil
+}
+
 func (c *BilibiliClient) FetchCreator(ctx context.Context, uid string) (content.Creator, error) {
 	var data struct {
 		Name string `json:"name"`
