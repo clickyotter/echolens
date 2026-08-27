@@ -44,7 +44,11 @@ func (s *Server) analysisHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		runID := fmt.Sprintf("run-%d", time.Now().UnixNano())
-		s.content.PutReport(content.Report{RunID: runID, BVID: body.BVID, Summary: result.Content, Strengths: []string{}, Weaknesses: []string{}, Suggestions: []string{}, Sentiment: map[string]float64{}})
+		report := content.Report{RunID: runID, BVID: body.BVID, Summary: result.Content, Strengths: []string{}, Weaknesses: []string{}, Suggestions: []string{}, Sentiment: map[string]float64{}}
+		s.content.PutReport(report)
+		if s.contentRepo != nil {
+			_ = s.contentRepo.SaveReport(r.Context(), report)
+		}
 		writeJSON(w, 202, map[string]any{"runId": runID, "bvid": body.BVID, "provider": provider, "state": "completed"})
 		return
 	}

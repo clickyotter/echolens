@@ -4,7 +4,6 @@ import (
 	"context"
 	httpapi "github.com/FlashPoint007/echolens/backend/internal/http"
 	"github.com/FlashPoint007/echolens/backend/internal/storage"
-	"github.com/FlashPoint007/echolens/backend/internal/tasks"
 	"log"
 	"net/http"
 	"os"
@@ -19,7 +18,7 @@ func main() {
 	server := httpapi.NewServer()
 	if db != nil {
 		defer db.Close()
-		server = httpapi.NewServerWithPersister(tasks.NewRepository(db))
+		server = httpapi.NewServerWithDB(db)
 		log.Println("PostgreSQL task persistence enabled")
 	} else {
 		log.Println("ECHOLENS_DATABASE_URL is empty; using in-memory development mode")
