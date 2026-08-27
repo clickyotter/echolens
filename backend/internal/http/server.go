@@ -92,12 +92,18 @@ func (s *Server) tasksList(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 202, p)
 }
 func (s *Server) taskAction(w http.ResponseWriter, r *http.Request) {
-	id := strings.TrimPrefix(r.URL.Path, "/v1/tasks/")
+	path := strings.TrimPrefix(r.URL.Path, "/v1/tasks/")
+	parts := strings.SplitN(strings.TrimSuffix(path, "/"), "/", 2)
+	id := parts[0]
 	if id == "" {
 		writeError(w, 400, "INVALID_TASK_ID", "task id is required")
 		return
 	}
-	if r.Method == "GET" {
+	action := ""
+	if len(parts) == 2 {
+		action = "/" + parts[1]
+	}
+	if r.Method == "GET" && action == "" {
 		if p, ok := s.tasks.Get(id); ok {
 			writeJSON(w, 200, p)
 			return
@@ -105,7 +111,14 @@ func (s *Server) taskAction(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 404, "TASK_NOT_FOUND", "task not found")
 		return
 	}
-	action := strings.TrimSuffix(r.URL.Path, "/")[len("/v1/tasks/"+id):]
+	if action == "/events" && r.Method == "GET" {
+		if p, ok := s.tasks.Get(id); ok {
+			streamTask(w, r, p)
+			return
+		}
+		writeError(w, 404, "TASK_NOT_FOUND", "task not found")
+		return
+	}
 	state := tasks.Paused
 	switch action {
 	case "/pause":
