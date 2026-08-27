@@ -17,6 +17,7 @@ type Server struct {
 	keys      *ai.KeyStore
 	persister tasks.Persister
 	content   *content.Store
+	processor *tasks.Processor
 }
 
 func NewServer() *Server                               { return newServer(nil) }
@@ -34,7 +35,8 @@ func newServer(persister tasks.Persister) *Server {
 		secret = []byte("01234567890123456789012345678901")
 	}
 	vault, _ := ai.NewKeyVault(secret)
-	return &Server{tasks: tasks.NewStore(), providers: r, keys: ai.NewKeyStore(vault), persister: persister, content: content.NewStore()}
+	store := tasks.NewStore()
+	return &Server{tasks: store, providers: r, keys: ai.NewKeyStore(vault), persister: persister, content: content.NewStore(), processor: &tasks.Processor{Store: store, Persist: persister}}
 }
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
@@ -104,6 +106,7 @@ func (s *Server) tasksList(w http.ResponseWriter, r *http.Request) {
 	if s.persister != nil {
 		_ = s.persister.Save(r.Context(), p)
 	}
+	s.processor.Start(r.Context(), id)
 	writeJSON(w, 202, p)
 }
 func (s *Server) taskAction(w http.ResponseWriter, r *http.Request) {
@@ -127,8 +130,8 @@ func (s *Server) taskAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if action == "/events" && r.Method == "GET" {
-		if p, ok := s.tasks.Get(id); ok {
-			streamTask(w, r, p)
+		if _, ok := s.tasks.Get(id); ok {
+			streamTask(w, r, func() (tasks.Progress, bool) { return s.tasks.Get(id) })
 			return
 		}
 		writeError(w, 404, "TASK_NOT_FOUND", "task not found")
