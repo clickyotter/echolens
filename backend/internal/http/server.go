@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"github.com/FlashPoint007/echolens/backend/internal/ai"
 	"github.com/FlashPoint007/echolens/backend/internal/content"
@@ -106,7 +107,7 @@ func (s *Server) tasksList(w http.ResponseWriter, r *http.Request) {
 	if s.persister != nil {
 		_ = s.persister.Save(r.Context(), p)
 	}
-	s.processor.Start(r.Context(), id)
+	s.processor.Start(context.Background(), id)
 	writeJSON(w, 202, p)
 }
 func (s *Server) taskAction(w http.ResponseWriter, r *http.Request) {
