@@ -1,0 +1,1 @@
+{"name":"echolens","displayName":"EchoLens · 回声镜","description":"为 DeepSeek Harness 提供视频复盘、观众画像和内容记忆工具","version":"0.1.0","bundle":"dist/index.js","topics":["dsh-plugin","deepseek-harness"]}
