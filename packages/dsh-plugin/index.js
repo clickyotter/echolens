@@ -1,8 +1,8 @@
-import { defineTool } from '@deepseek-ai/dsh-tools'
+function defineTool(options) {
+  return { ...options, async execute(args, exec) { return options.execute(args, exec) } }
+}
 
-export const name = 'echolens'
-export const inject = ['tools']
-export const Config = {}
+const inject = ['tools']
 
 function schema(properties, required = []) {
   return { type: 'object', properties, required, additionalProperties: false }
@@ -18,7 +18,7 @@ function request(config, path, init = {}) {
 function tool(name, description, parameters, execute) {
   return defineTool({ name, description, parameters, output: { schema: { type: 'object', additionalProperties: true }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] }, execute })
 }
-export function apply(ctx, config = {}) {
+function apply(ctx, config = {}) {
   const tools = [
     tool('echolens_get_task', '查询 EchoLens 内容导入或分析任务进度。', schema({ taskId: { type: 'string', description: 'EchoLens task id' } }, ['taskId']), args => request(config, '/v1/tasks/' + encodeURIComponent(args.taskId))),
     tool('echolens_list_providers', '列出当前 EchoLens 可用的 AI Provider。', schema({}), () => request(config, '/v1/providers')),
@@ -32,4 +32,5 @@ export function apply(ctx, config = {}) {
   const disposers = tools.map(item => ctx.tools.register(item))
   return () => disposers.forEach(dispose => dispose?.())
 }
+apply.inject = inject
 export default apply
