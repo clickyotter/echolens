@@ -16,6 +16,11 @@ type Server struct {
 func NewServer() *Server {
 	r := ai.NewRegistry()
 	r.Register(ai.NewMockProvider(ai.Config{Name: "mock", Protocol: ai.ProtocolOpenAICompatible, Model: "echolens-mock"}))
+	for _, config := range ai.ProviderFromEnv() {
+		if config.APIKey != "" || config.Protocol == ai.ProtocolOllama {
+			r.Register(ai.NewHTTPProvider(config))
+		}
+	}
 	return &Server{tasks: tasks.NewStore(), providers: r}
 }
 func (s *Server) Routes() http.Handler {

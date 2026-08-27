@@ -1,0 +1,3 @@
+- insert:
+    - id: echolens
+      name: '@echolens/dsh-plugin'

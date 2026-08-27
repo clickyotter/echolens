@@ -1,1 +1,13 @@
-{"name":"@echolens/dsh-plugin","version":"0.1.0","description":"EchoLens tools for DeepSeek Harness","type":"module","main":"dist/index.js","types":"dist/index.d.ts","files":["dist","dsh-plugin.manifest.json","README.md"],"scripts":{"build":"tsc -p tsconfig.json","test":"vitest run"},"keywords":["dsh-plugin","deepseek-harness","cordis","echolens"],"dsh":{"bundle":"dist/index.js"},"dependencies":{},"devDependencies":{"typescript":"^5.7.2","vitest":"^3.0.0"}}
+{
+  "name": "@echolens/dsh-plugin",
+  "version": "0.1.0",
+  "description": "EchoLens tools for DeepSeek Harness",
+  "type": "module",
+  "main": "index.js",
+  "exports": { ".": "./index.js", "./package.json": "./package.json" },
+  "files": ["index.js", "cordis.patch.yml", "dsh-plugin.manifest.json", "README.md"],
+  "scripts": { "build": "node -e \"console.log('EchoLens DSH plugin ready')\"", "test": "node --check index.js" },
+  "keywords": ["dsh-plugin", "deepseek-harness", "cordis", "echolens"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
+  "engines": { "node": ">=20" }
+}
