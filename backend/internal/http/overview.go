@@ -17,11 +17,10 @@ func (s *Server) historyHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"items": s.content.History(uid)})
 }
 func (s *Server) saveCorpus(items []content.CorpusArtifact) {
-	if s.corpusRepo == nil {
-		return
-	}
 	for _, item := range items {
-		_ = s.corpusRepo.Save(context.Background(), item)
+		if s.corpus.Put(item) && s.corpusRepo != nil {
+			_ = s.corpusRepo.Save(context.Background(), item)
+		}
 	}
 }
 

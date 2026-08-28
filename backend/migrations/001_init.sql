@@ -20,4 +20,5 @@ CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, creator_uid TEXT 
 CREATE TABLE IF NOT EXISTS conversation_messages (id BIGSERIAL PRIMARY KEY, conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE, role TEXT NOT NULL, content TEXT NOT NULL, provider TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS conversation_messages_idx ON conversation_messages(conversation_id, created_at);
 CREATE TABLE IF NOT EXISTS corpus_artifacts (id BIGSERIAL PRIMARY KEY, bvid TEXT NOT NULL REFERENCES videos(bvid) ON DELETE CASCADE, kind TEXT NOT NULL, source TEXT NOT NULL, content TEXT NOT NULL, content_hash TEXT NOT NULL, collected_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE UNIQUE INDEX IF NOT EXISTS corpus_artifacts_dedupe_idx ON corpus_artifacts(bvid, kind, content_hash);
 CREATE INDEX IF NOT EXISTS corpus_artifacts_video_kind_idx ON corpus_artifacts(bvid, kind, collected_at DESC);

@@ -22,6 +22,7 @@ type Server struct {
 	content     *content.Store
 	contentRepo *content.Repository
 	corpusRepo  *content.CorpusRepository
+	corpus      *content.CorpusStore
 	processor   *tasks.Processor
 	router      *ai.Router
 	bilibili    *collector.BilibiliClient
@@ -53,7 +54,7 @@ func newServerWithRepos(persister tasks.Persister, contentRepo *content.Reposito
 	vault, _ := ai.NewKeyVault(secret)
 	store := tasks.NewStore()
 	router := ai.NewRouter(r, map[string][]ai.Route{"conversation": routes, "analysis": routes})
-	return &Server{tasks: store, providers: r, router: router, keys: ai.NewKeyStore(vault), persister: persister, content: content.NewStore(), contentRepo: contentRepo, corpusRepo: corpusRepo, processor: &tasks.Processor{Store: store, Persist: persister}, bilibili: collector.NewBilibiliClient(os.Getenv("ECHOLENS_BILIBILI_API_URL"))}
+	return &Server{tasks: store, providers: r, router: router, keys: ai.NewKeyStore(vault), persister: persister, content: content.NewStore(), contentRepo: contentRepo, corpusRepo: corpusRepo, corpus: content.NewCorpusStore(), processor: &tasks.Processor{Store: store, Persist: persister}, bilibili: collector.NewBilibiliClient(os.Getenv("ECHOLENS_BILIBILI_API_URL"))}
 }
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
