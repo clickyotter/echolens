@@ -15,18 +15,19 @@ import (
 )
 
 type Server struct {
-	tasks       *tasks.Store
-	providers   *ai.Registry
-	keys        *ai.KeyStore
-	persister   tasks.Persister
-	content     *content.Store
-	contentRepo *content.Repository
-	corpusRepo  *content.CorpusRepository
-	corpus      *content.CorpusStore
-	processor   *tasks.Processor
-	router      *ai.Router
-	bilibili    *collector.BilibiliClient
-	enqueuer    interface {
+	tasks            *tasks.Store
+	providers        *ai.Registry
+	keys             *ai.KeyStore
+	persister        tasks.Persister
+	content          *content.Store
+	contentRepo      *content.Repository
+	corpusRepo       *content.CorpusRepository
+	conversationRepo *content.ConversationRepository
+	corpus           *content.CorpusStore
+	processor        *tasks.Processor
+	router           *ai.Router
+	bilibili         *collector.BilibiliClient
+	enqueuer         interface {
 		Enqueue(context.Context, tasks.Progress) error
 	}
 }
@@ -34,7 +35,9 @@ type Server struct {
 func NewServer() *Server                               { return newServer(nil, nil) }
 func NewServerWithPersister(p tasks.Persister) *Server { return newServer(p, nil) }
 func NewServerWithDB(db *sql.DB) *Server {
-	return newServerWithRepos(tasks.NewRepository(db), content.NewRepository(db), content.NewCorpusRepository(db), nil)
+	s := newServerWithRepos(tasks.NewRepository(db), content.NewRepository(db), content.NewCorpusRepository(db), nil)
+	s.conversationRepo = content.NewConversationRepository(db)
+	return s
 }
 func NewServerWithQueue(queue interface {
 	Enqueue(context.Context, tasks.Progress) error
@@ -44,7 +47,9 @@ func NewServerWithQueue(queue interface {
 func NewServerWithDBAndQueue(db *sql.DB, queue interface {
 	Enqueue(context.Context, tasks.Progress) error
 }) *Server {
-	return newServerWithRepos(tasks.NewRepository(db), content.NewRepository(db), content.NewCorpusRepository(db), queue)
+	s := newServerWithRepos(tasks.NewRepository(db), content.NewRepository(db), content.NewCorpusRepository(db), queue)
+	s.conversationRepo = content.NewConversationRepository(db)
+	return s
 }
 func newServer(persister tasks.Persister, contentRepo *content.Repository) *Server {
 	return newServerWithRepos(persister, contentRepo, nil, nil)
