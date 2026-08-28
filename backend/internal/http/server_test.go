@@ -1,0 +1,40 @@
+package httpapi
+
+import (
+	"context"
+	"encoding/json"
+	"github.com/FlashPoint007/echolens/backend/internal/tasks"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+type fakeQueue struct{ items []tasks.Progress }
+
+func (q *fakeQueue) Enqueue(_ context.Context, p tasks.Progress) error {
+	q.items = append(q.items, p)
+	return nil
+}
+func TestTaskCreationEnqueuesWhenConfigured(t *testing.T) {
+	q := &fakeQueue{}
+	s := newServerWithRepos(nil, nil, nil, q)
+	req := httptest.NewRequest(http.MethodPost, "/v1/tasks", nil)
+	res := httptest.NewRecorder()
+	s.Routes().ServeHTTP(res, req)
+	if res.Code != http.StatusAccepted || len(q.items) != 1 {
+		t.Fatalf("status=%d queued=%d", res.Code, len(q.items))
+	}
+	var p tasks.Progress
+	if err := json.Unmarshal(res.Body.Bytes(), &p); err != nil || p.ID == "" {
+		t.Fatalf("invalid task response: %v %s", err, res.Body.String())
+	}
+}
+func TestTaskCreationUsesLocalProcessorWithoutQueue(t *testing.T) {
+	s := NewServer()
+	req := httptest.NewRequest(http.MethodPost, "/v1/tasks", nil)
+	res := httptest.NewRecorder()
+	s.Routes().ServeHTTP(res, req)
+	if res.Code != http.StatusAccepted {
+		t.Fatalf("status=%d body=%s", res.Code, res.Body.String())
+	}
+}
