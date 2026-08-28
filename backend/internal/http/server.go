@@ -89,6 +89,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("/v1/analysis/", s.analysisHandler)
 	mux.HandleFunc("/v1/conversations", s.conversationsHandler)
 	mux.HandleFunc("/v1/conversations/stream", s.conversationStream)
+	mux.HandleFunc("/v1/conversations/", s.conversationHistory)
 	mux.HandleFunc("/v1/overview", s.overviewHandler)
 	mux.HandleFunc("/v1/history", s.historyHandler)
 	mux.HandleFunc("/v1/import", s.importCreatorHandler)
