@@ -52,8 +52,11 @@ func (c *BilibiliClient) get(ctx context.Context, path string, q url.Values, out
 }
 func (c *BilibiliClient) FetchVideo(ctx context.Context, bvid string) (content.Video, error) {
 	var data struct {
-		BVID     string `json:"bvid"`
-		AID      int64  `json:"aid"`
+		BVID  string `json:"bvid"`
+		AID   int64  `json:"aid"`
+		Pages []struct {
+			CID int64 `json:"cid"`
+		} `json:"pages"`
 		Title    string `json:"title"`
 		Duration int    `json:"duration"`
 		Owner    struct {
@@ -63,8 +66,17 @@ func (c *BilibiliClient) FetchVideo(ctx context.Context, bvid string) (content.V
 	if err := c.get(ctx, "/x/web-interface/view", url.Values{"bvid": {bvid}}, &data); err != nil {
 		return content.Video{}, err
 	}
-	return content.Video{BVID: data.BVID, AID: data.AID, CreatorUID: fmt.Sprint(data.Owner.MID), Title: data.Title, Duration: data.Duration, Status: "pending"}, nil
+	return content.Video{BVID: data.BVID, AID: data.AID, CID: firstCID(data.Pages), CreatorUID: fmt.Sprint(data.Owner.MID), Title: data.Title, Duration: data.Duration, Status: "pending"}, nil
 }
+func firstCID(pages []struct {
+	CID int64 `json:"cid"`
+}) int64 {
+	if len(pages) == 0 {
+		return 0
+	}
+	return pages[0].CID
+}
+
 func (c *BilibiliClient) FetchVideos(ctx context.Context, uid string, page, pageSize int) ([]content.Video, error) {
 	if page < 1 {
 		page = 1

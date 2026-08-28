@@ -14,7 +14,7 @@ func (r *Repository) SaveCreator(ctx context.Context, c Creator) error {
 	return err
 }
 func (r *Repository) SaveVideo(ctx context.Context, v Video) error {
-	_, err := r.db.ExecContext(ctx, `INSERT INTO videos(bvid,aid,creator_uid,title,duration_seconds,feedback_count,score,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(bvid) DO UPDATE SET aid=EXCLUDED.aid,title=EXCLUDED.title,feedback_count=EXCLUDED.feedback_count,score=EXCLUDED.score,status=EXCLUDED.status`, v.BVID, v.AID, v.CreatorUID, v.Title, v.Duration, v.FeedbackCount, v.Score, v.Status)
+	_, err := r.db.ExecContext(ctx, `INSERT INTO videos(bvid,aid,cid,creator_uid,title,duration_seconds,feedback_count,score,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(bvid) DO UPDATE SET aid=EXCLUDED.aid,cid=EXCLUDED.cid,title=EXCLUDED.title,feedback_count=EXCLUDED.feedback_count,score=EXCLUDED.score,status=EXCLUDED.status`, v.BVID, v.AID, v.CID, v.CreatorUID, v.Title, v.Duration, v.FeedbackCount, v.Score, v.Status)
 	return err
 }
 func (r *Repository) SaveReport(ctx context.Context, v Report) error {

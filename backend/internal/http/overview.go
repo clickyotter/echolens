@@ -2,7 +2,9 @@ package httpapi
 
 import (
 	"context"
+	"github.com/FlashPoint007/echolens/backend/internal/content"
 	"net/http"
+	"strconv"
 	"strings"
 )
 
@@ -14,6 +16,15 @@ func (s *Server) historyHandler(w http.ResponseWriter, r *http.Request) {
 	uid := r.URL.Query().Get("creatorUid")
 	writeJSON(w, 200, map[string]any{"items": s.content.History(uid)})
 }
+func (s *Server) saveCorpus(items []content.CorpusArtifact) {
+	if s.corpusRepo == nil {
+		return
+	}
+	for _, item := range items {
+		_ = s.corpusRepo.Save(context.Background(), item)
+	}
+}
+
 func (s *Server) importCreatorHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeError(w, 405, "METHOD_NOT_ALLOWED", "use POST")
@@ -37,18 +48,37 @@ func (s *Server) importCreatorHandler(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 502, "VIDEO_LIST_FETCH_FAILED", err.Error())
 		return
 	}
-	for _, video := range videos {
+	limit, _ := strconv.Atoi(r.URL.Query().Get("corpusLimit"))
+	if limit <= 0 {
+		limit = 3
+	}
+	if limit > 10 {
+		limit = 10
+	}
+	for index, video := range videos {
+		if index < limit {
+			if detail, detailErr := s.bilibili.FetchVideo(context.Background(), video.BVID); detailErr == nil {
+				video.AID = detail.AID
+				video.CID = detail.CID
+				video.Duration = detail.Duration
+			}
+		}
 		s.content.PutVideo(video)
 		if s.contentRepo != nil {
 			_ = s.contentRepo.SaveVideo(context.Background(), video)
 		}
+		if index >= limit {
+			continue
+		}
 		if video.AID > 0 {
-			comments, commentErr := s.bilibili.FetchComments(context.Background(), video.BVID, video.AID, 1)
-			if commentErr == nil && s.corpusRepo != nil {
-				for _, artifact := range comments {
-					_ = s.corpusRepo.Save(context.Background(), artifact)
-				}
-			}
+			comments, _ := s.bilibili.FetchComments(context.Background(), video.BVID, video.AID, 1)
+			s.saveCorpus(comments)
+		}
+		if video.CID > 0 {
+			danmaku, _ := s.bilibili.FetchDanmaku(context.Background(), video.BVID, video.CID)
+			s.saveCorpus(danmaku)
+			subtitles, _ := s.bilibili.FetchSubtitleTracks(context.Background(), video.BVID, video.CID)
+			s.saveCorpus(subtitles)
 		}
 	}
 	s.tasksList(w, r)
