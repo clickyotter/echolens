@@ -10,6 +10,7 @@ type Creator struct {
 }
 type Video struct {
 	BVID          string  `json:"bvid"`
+	AID           int64   `json:"aid,omitempty"`
 	CreatorUID    string  `json:"creatorUid"`
 	Title         string  `json:"title"`
 	Duration      int     `json:"duration"`
