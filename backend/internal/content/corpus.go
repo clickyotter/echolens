@@ -27,6 +27,6 @@ type CorpusRepository struct{ db *sql.DB }
 
 func NewCorpusRepository(db *sql.DB) *CorpusRepository { return &CorpusRepository{db: db} }
 func (r *CorpusRepository) Save(ctx context.Context, a CorpusArtifact) error {
-	_, err := r.db.ExecContext(ctx, `INSERT INTO corpus_artifacts(bvid,kind,source,content,content_hash) VALUES($1,$2,$3,$4,$5)`, a.BVID, a.Kind, a.Source, a.Content, a.ContentHash)
+	_, err := r.db.ExecContext(ctx, `INSERT INTO corpus_artifacts(bvid,kind,source,content,content_hash) VALUES($1,$2,$3,$4,$5) ON CONFLICT(bvid,kind,content_hash) DO NOTHING`, a.BVID, a.Kind, a.Source, a.Content, a.ContentHash)
 	return err
 }
