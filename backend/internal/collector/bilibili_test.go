@@ -33,6 +33,20 @@ func TestFetchVideosMapsList(t *testing.T) {
 	}
 }
 
+func TestFetchCommentsUsesAidAndMapsText(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("oid") != "123" {
+			t.Fatalf("unexpected oid: %s", r.URL.Query().Get("oid"))
+		}
+		w.Write([]byte(`{"code":0,"message":"0","data":{"replies":[{"rpid":1,"content":{"message":"好看"},"like":8}]}}`))
+	}))
+	defer server.Close()
+	items, err := NewBilibiliClient(server.URL).FetchComments(context.Background(), "BV1", 123, 1)
+	if err != nil || len(items) != 1 || items[0].Content != "好看" {
+		t.Fatalf("unexpected comments: %#v %v", items, err)
+	}
+}
+
 func TestFetchCreatorRejectsAPIError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`{"code":-404,"message":"not found","data":null}`))

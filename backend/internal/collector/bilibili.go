@@ -53,6 +53,7 @@ func (c *BilibiliClient) get(ctx context.Context, path string, q url.Values, out
 func (c *BilibiliClient) FetchVideo(ctx context.Context, bvid string) (content.Video, error) {
 	var data struct {
 		BVID     string `json:"bvid"`
+		AID      int64  `json:"aid"`
 		Title    string `json:"title"`
 		Duration int    `json:"duration"`
 		Owner    struct {
@@ -62,7 +63,7 @@ func (c *BilibiliClient) FetchVideo(ctx context.Context, bvid string) (content.V
 	if err := c.get(ctx, "/x/web-interface/view", url.Values{"bvid": {bvid}}, &data); err != nil {
 		return content.Video{}, err
 	}
-	return content.Video{BVID: data.BVID, CreatorUID: fmt.Sprint(data.Owner.MID), Title: data.Title, Duration: data.Duration, Status: "pending"}, nil
+	return content.Video{BVID: data.BVID, AID: data.AID, CreatorUID: fmt.Sprint(data.Owner.MID), Title: data.Title, Duration: data.Duration, Status: "pending"}, nil
 }
 func (c *BilibiliClient) FetchVideos(ctx context.Context, uid string, page, pageSize int) ([]content.Video, error) {
 	if page < 1 {
@@ -75,6 +76,7 @@ func (c *BilibiliClient) FetchVideos(ctx context.Context, uid string, page, page
 		List struct {
 			VList []struct {
 				BVID   string `json:"bvid"`
+				AID    int64  `json:"aid"`
 				Title  string `json:"title"`
 				Length string `json:"length"`
 				Play   int    `json:"play"`
@@ -86,7 +88,7 @@ func (c *BilibiliClient) FetchVideos(ctx context.Context, uid string, page, page
 	}
 	videos := make([]content.Video, 0, len(data.List.VList))
 	for _, item := range data.List.VList {
-		videos = append(videos, content.Video{BVID: item.BVID, CreatorUID: uid, Title: item.Title, FeedbackCount: item.Play, Status: "pending"})
+		videos = append(videos, content.Video{BVID: item.BVID, AID: item.AID, CreatorUID: uid, Title: item.Title, FeedbackCount: item.Play, Status: "pending"})
 	}
 	return videos, nil
 }
