@@ -18,6 +18,9 @@ func main() {
 	server := httpapi.NewServer()
 	if db != nil {
 		defer db.Close()
+		if err := storage.Migrate(ctx, db); err != nil {
+			log.Fatalf("database migration failed: %v", err)
+		}
 		server = httpapi.NewServerWithDB(db)
 		log.Println("PostgreSQL task persistence enabled")
 	} else {
