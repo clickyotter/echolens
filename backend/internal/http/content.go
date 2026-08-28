@@ -38,13 +38,21 @@ func (s *Server) analysisHandler(w http.ResponseWriter, r *http.Request) {
 			writeError(w, 400, "INVALID_ANALYSIS", "bvid is required")
 			return
 		}
-		result, provider, err := s.router.Complete(r.Context(), "analysis", ai.CompletionRequest{Messages: []ai.Message{{Role: "user", Content: "请分析视频 " + body.BVID + " 的观众反馈并给出简洁摘要。"}}})
+		result, provider, err := s.router.Complete(r.Context(), "analysis", ai.CompletionRequest{Messages: []ai.Message{{Role: "user", Content: "请分析视频 " + body.BVID + " 的观众反馈。只输出 JSON，字段为 score、summary、strengths、weaknesses、nextTopicSuggestions、sentiment；sentiment 包含 positive、neutral、negative 且总和为 1。"}}})
 		if err != nil {
 			writeError(w, 502, "AI_PROVIDER_FAILED", err.Error())
 			return
 		}
 		runID := fmt.Sprintf("run-%d", time.Now().UnixNano())
 		report := content.Report{RunID: runID, BVID: body.BVID, Summary: result.Content, Strengths: []string{}, Weaknesses: []string{}, Suggestions: []string{}, Sentiment: map[string]float64{}}
+		if generated, valid, _ := content.ParseGeneratedReport(result.Content); valid {
+			report.Score = generated.Score
+			report.Summary = generated.Summary
+			report.Strengths = generated.Strengths
+			report.Weaknesses = generated.Weaknesses
+			report.Suggestions = generated.Suggestions
+			report.Sentiment = generated.Sentiment
+		}
 		s.content.PutReport(report)
 		if s.contentRepo != nil {
 			_ = s.contentRepo.SaveReport(r.Context(), report)
