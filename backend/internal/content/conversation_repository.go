@@ -30,3 +30,19 @@ func (r *ConversationRepository) SaveMessage(ctx context.Context, m MessageRecor
 	_, err := r.db.ExecContext(ctx, `INSERT INTO conversation_messages(conversation_id,role,content,provider) VALUES($1,$2,$3,$4)`, m.ConversationID, m.Role, m.Content, m.Provider)
 	return err
 }
+func (r *ConversationRepository) ListMessages(ctx context.Context, id string) ([]MessageRecord, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT conversation_id,role,content,COALESCE(provider,'') FROM conversation_messages WHERE conversation_id=$1 ORDER BY created_at ASC`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]MessageRecord, 0)
+	for rows.Next() {
+		var item MessageRecord
+		if err := rows.Scan(&item.ConversationID, &item.Role, &item.Content, &item.Provider); err != nil {
+			return nil, err
+		}
+		out = append(out, item)
+	}
+	return out, rows.Err()
+}
