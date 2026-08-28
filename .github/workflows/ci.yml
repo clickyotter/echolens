@@ -1,0 +1,21 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.25' }
+      - uses: pnpm/action-setup@v4
+        with: { version: 11 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: cd backend && go vet ./... && go test ./...
+      - run: pnpm --filter @echolens/web build
+      - run: pnpm --filter @echolens/chrome-extension build
+      - run: pnpm --filter @echolens/dsh-plugin test
+      - run: node --check packages/dsh-plugin/index.js
