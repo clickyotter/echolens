@@ -36,6 +36,9 @@ func NewServerWithPersister(p tasks.Persister) *Server { return newServer(p, nil
 func NewServerWithDB(db *sql.DB) *Server {
 	return newServerWithRepos(tasks.NewRepository(db), content.NewRepository(db), content.NewCorpusRepository(db), nil)
 }
+func NewServerWithQueue(queue interface {
+	Enqueue(context.Context, tasks.Progress) error
+}) *Server { return newServerWithRepos(nil, nil, nil, queue) }
 func NewServerWithDBAndQueue(db *sql.DB, queue interface {
 	Enqueue(context.Context, tasks.Progress) error
 }) *Server {
