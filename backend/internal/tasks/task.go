@@ -16,6 +16,7 @@ const (
 
 type Progress struct {
 	ID               string `json:"taskId"`
+	CreatorUID       string `json:"creatorUid,omitempty"`
 	Type             string `json:"type"`
 	State            State  `json:"state"`
 	Total            int    `json:"total"`
