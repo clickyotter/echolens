@@ -23,6 +23,7 @@ function apply(ctx, config = {}) {
     tool('echolens_get_task', '查询 EchoLens 内容导入或分析任务进度。', schema({ taskId: { type: 'string', description: 'EchoLens task id' } }, ['taskId']), args => request(config, '/v1/tasks/' + encodeURIComponent(args.taskId))),
     tool('echolens_list_providers', '列出当前 EchoLens 可用的 AI Provider。', schema({}), () => request(config, '/v1/providers')),
     tool('echolens_list_videos', '查询指定 UP 主的视频列表。', schema({ creatorUid: { type: 'string' } }, ['creatorUid']), args => request(config, '/v1/creators/' + encodeURIComponent(args.creatorUid) + '/videos')),
+    tool('echolens_analyze_video', '启动一个视频的 AI 复盘分析。', schema({ bvid: { type: 'string' }, creatorUid: { type: 'string' } }, ['bvid']), args => request(config, '/v1/analysis', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(args) })),
     tool('echolens_get_report', '读取指定分析运行的复盘报告。', schema({ runId: { type: 'string' } }, ['runId']), args => request(config, '/v1/analysis/' + encodeURIComponent(args.runId) + '/report')),
     tool('echolens_list_personas', '查询 UP 主的观众画像。', schema({ creatorUid: { type: 'string' } }, ['creatorUid']), args => request(config, '/v1/creators/' + encodeURIComponent(args.creatorUid) + '/personas')),
     tool('echolens_get_overview', '查询 UP 主的历史分析概览。', schema({ creatorUid: { type: 'string' } }, ['creatorUid']), args => request(config, '/v1/overview?creatorUid=' + encodeURIComponent(args.creatorUid))),
