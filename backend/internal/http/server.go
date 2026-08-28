@@ -26,17 +26,27 @@ type Server struct {
 	processor   *tasks.Processor
 	router      *ai.Router
 	bilibili    *collector.BilibiliClient
+	enqueuer    interface {
+		Enqueue(context.Context, tasks.Progress) error
+	}
 }
 
 func NewServer() *Server                               { return newServer(nil, nil) }
 func NewServerWithPersister(p tasks.Persister) *Server { return newServer(p, nil) }
 func NewServerWithDB(db *sql.DB) *Server {
-	return newServerWithRepos(tasks.NewRepository(db), content.NewRepository(db), content.NewCorpusRepository(db))
+	return newServerWithRepos(tasks.NewRepository(db), content.NewRepository(db), content.NewCorpusRepository(db), nil)
+}
+func NewServerWithDBAndQueue(db *sql.DB, queue interface {
+	Enqueue(context.Context, tasks.Progress) error
+}) *Server {
+	return newServerWithRepos(tasks.NewRepository(db), content.NewRepository(db), content.NewCorpusRepository(db), queue)
 }
 func newServer(persister tasks.Persister, contentRepo *content.Repository) *Server {
-	return newServerWithRepos(persister, contentRepo, nil)
+	return newServerWithRepos(persister, contentRepo, nil, nil)
 }
-func newServerWithRepos(persister tasks.Persister, contentRepo *content.Repository, corpusRepo *content.CorpusRepository) *Server {
+func newServerWithRepos(persister tasks.Persister, contentRepo *content.Repository, corpusRepo *content.CorpusRepository, enqueuer interface {
+	Enqueue(context.Context, tasks.Progress) error
+}) *Server {
 	r := ai.NewRegistry()
 	r.Register(ai.NewMockProvider(ai.Config{Name: "mock", Protocol: ai.ProtocolOpenAICompatible, Model: "echolens-mock"}))
 	routes := []ai.Route{}
@@ -54,7 +64,7 @@ func newServerWithRepos(persister tasks.Persister, contentRepo *content.Reposito
 	vault, _ := ai.NewKeyVault(secret)
 	store := tasks.NewStore()
 	router := ai.NewRouter(r, map[string][]ai.Route{"conversation": routes, "analysis": routes})
-	return &Server{tasks: store, providers: r, router: router, keys: ai.NewKeyStore(vault), persister: persister, content: content.NewStore(), contentRepo: contentRepo, corpusRepo: corpusRepo, corpus: content.NewCorpusStore(), processor: &tasks.Processor{Store: store, Persist: persister}, bilibili: collector.NewBilibiliClient(os.Getenv("ECHOLENS_BILIBILI_API_URL"))}
+	return &Server{tasks: store, providers: r, router: router, keys: ai.NewKeyStore(vault), persister: persister, content: content.NewStore(), contentRepo: contentRepo, corpusRepo: corpusRepo, corpus: content.NewCorpusStore(), processor: &tasks.Processor{Store: store, Persist: persister}, bilibili: collector.NewBilibiliClient(os.Getenv("ECHOLENS_BILIBILI_API_URL")), enqueuer: enqueuer}
 }
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
@@ -127,7 +137,14 @@ func (s *Server) tasksList(w http.ResponseWriter, r *http.Request) {
 	if s.persister != nil {
 		_ = s.persister.Save(r.Context(), p)
 	}
-	s.processor.Start(context.Background(), id)
+	if s.enqueuer != nil {
+		if err := s.enqueuer.Enqueue(context.Background(), p); err != nil {
+			writeError(w, 503, "QUEUE_UNAVAILABLE", err.Error())
+			return
+		}
+	} else {
+		s.processor.Start(context.Background(), id)
+	}
 	writeJSON(w, 202, p)
 }
 func (s *Server) taskAction(w http.ResponseWriter, r *http.Request) {
