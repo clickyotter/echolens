@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 	"strings"
 )
@@ -16,5 +17,11 @@ func (s *Server) corpusHandler(w http.ResponseWriter, r *http.Request) {
 	if len(parts) > 2 {
 		kind = parts[2]
 	}
-	writeJSON(w, 200, map[string]any{"items": s.corpus.List(parts[0], kind), "count": s.corpus.Count(parts[0], kind)})
+	items := s.corpus.List(parts[0], kind)
+	if len(items) == 0 && s.corpusRepo != nil {
+		if stored, err := s.corpusRepo.List(context.Background(), parts[0], kind); err == nil {
+			items = stored
+		}
+	}
+	writeJSON(w, 200, map[string]any{"items": items, "count": len(items)})
 }
