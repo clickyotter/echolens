@@ -17,6 +17,18 @@ func (s *CorpusStore) Put(item CorpusArtifact) bool {
 	s.items[item.BVID+":"+item.Kind+":"+item.ContentHash] = item
 	return true
 }
+func (s *CorpusStore) List(bvid, kind string) []CorpusArtifact {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]CorpusArtifact, 0)
+	for _, item := range s.items {
+		if item.BVID == bvid && (kind == "" || item.Kind == kind) {
+			out = append(out, item)
+		}
+	}
+	return out
+}
+
 func (s *CorpusStore) Count(bvid, kind string) int {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
