@@ -76,8 +76,12 @@ func (s *Server) importCreatorHandler(w http.ResponseWriter, r *http.Request) {
 		if video.CID > 0 {
 			danmaku, _ := s.bilibili.FetchDanmaku(context.Background(), video.BVID, video.CID)
 			s.saveCorpus(danmaku)
-			subtitles, _ := s.bilibili.FetchSubtitleTracks(context.Background(), video.BVID, video.CID)
-			s.saveCorpus(subtitles)
+			tracks, _ := s.bilibili.FetchSubtitleTracks(context.Background(), video.BVID, video.CID)
+			for _, track := range tracks {
+				if subtitle, subtitleErr := s.bilibili.FetchSubtitleText(context.Background(), video.BVID, track); subtitleErr == nil {
+					s.saveCorpus([]content.CorpusArtifact{subtitle})
+				}
+			}
 		}
 	}
 	s.tasksList(w, r)

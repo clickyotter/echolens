@@ -28,6 +28,7 @@ function apply(ctx, config = {}) {
     tool('echolens_get_overview', '查询 UP 主的历史分析概览。', schema({ creatorUid: { type: 'string' } }, ['creatorUid']), args => request(config, '/v1/overview?creatorUid=' + encodeURIComponent(args.creatorUid))),
     tool('echolens_get_history', '查询 UP 主的历史分析记录。', schema({ creatorUid: { type: 'string' } }, ['creatorUid']), args => request(config, '/v1/history?creatorUid=' + encodeURIComponent(args.creatorUid))),
     tool('echolens_start_conversation', '基于观众画像开始一次 EchoLens 对话。', schema({ creatorUid: { type: 'string' }, personaId: { type: 'string' }, message: { type: 'string' } }, ['creatorUid', 'personaId']), args => request(config, '/v1/conversations', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(args) })),
+    tool('echolens_get_corpus', '查询视频的评论、弹幕和字幕语料。', schema({ bvid: { type: 'string' }, kind: { type: 'string' } }, ['bvid']), args => request(config, '/v1/videos/' + encodeURIComponent(args.bvid) + '/corpus' + (args.kind ? '/' + encodeURIComponent(args.kind) : ''))),
   ]
   const disposers = tools.map(item => ctx.tools.register(item))
   return () => disposers.forEach(dispose => dispose?.())
