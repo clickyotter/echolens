@@ -143,7 +143,14 @@ func (s *Server) tasksList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := fmtID()
-	p := tasks.Progress{ID: id, Type: "creator_import", State: tasks.Collecting, Total: 300, Completed: 216, Failed: 3, Percent: 72, CurrentItem: "BV1-echo", CurrentStage: "extracting_subtitles", EstimatedSeconds: 480, Comments: 12480, Danmaku: 3210, Subtitles: 184}
+	var input struct {
+		CreatorUID string `json:"creatorUid"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&input)
+	if input.CreatorUID == "" {
+		input.CreatorUID = r.URL.Query().Get("creatorUid")
+	}
+	p := tasks.Progress{ID: id, CreatorUID: input.CreatorUID, Type: "creator_import", State: tasks.Collecting, Total: 300, Completed: 216, Failed: 3, Percent: 72, CurrentItem: "BV1-echo", CurrentStage: "extracting_subtitles", EstimatedSeconds: 480, Comments: 12480, Danmaku: 3210, Subtitles: 184}
 	s.tasks.Put(p)
 	if s.persister != nil {
 		_ = s.persister.Save(r.Context(), p)
