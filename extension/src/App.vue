@@ -15,6 +15,9 @@ const taskId = ref('')
 const corpusStats = ref({ comments: 0, danmaku: 0, subtitles: 0 })
 let taskEvents: EventSource | null = null
 const providers = ref([{ name: 'DeepSeek', model: 'deepseek-chat', state: '主力' }, { name: 'OpenRouter', model: '备用线路', state: '备用' }])
+const keyDialog = ref(false), keyValue = ref(''), keyNotice = ref(''), savedKeys = ref<any[]>([])
+async function openKeyDialog(){ keyDialog.value=true; keyNotice.value=''; const res=await fetch('http://127.0.0.1:8080/v1/ai/keys'); if(res.ok){ const data=await res.json(); savedKeys.value=data.items||[] } }
+async function saveKey(){ const res=await fetch('http://127.0.0.1:8080/v1/ai/keys',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider:'deepseek',displayName:'Extension 主线路',model:'deepseek-chat',baseUrl:'https://api.deepseek.com/v1',apiKey:keyValue.value})}); keyNotice.value=res.ok?'已保存，完整密钥不会回显':'保存失败，请检查后端'; if(res.ok){keyValue.value='';openKeyDialog()} }
 const videos = ref([
   { title: '如果把城市装进一台相机，会发生什么？', meta: '18:42 · 2,184 条反馈', score: '8.7', status: '已完成' },
   { title: '我们用 72 小时穿过一座陌生城市', meta: '24:16 · 4,932 条反馈', score: '9.1', status: '已完成' },
@@ -50,7 +53,7 @@ function finishImport() { importing.value = false; progress.value = 100; stageIn
   <main class="shell">
     <header class="topbar">
       <div class="brand"><span class="brand-mark">E</span><div><strong>EchoLens</strong><small>回声镜 · audience memory</small></div></div>
-      <div class="top-actions"><button class="icon-btn" title="AI Provider 设置">⌘</button><span class="quota"><i></i> 12 次分析</span><span class="avatar">F</span></div>
+      <div class="top-actions"><button class="icon-btn" title="AI Provider 设置" @click="openKeyDialog">⌘</button><span class="quota"><i></i> 12 次分析</span><span class="avatar">F</span></div>
     </header>
     <section class="memory-trail"><span class="trail-node active">{{ creator }}</span><b>›</b><span :class="['trail-node', {active: activeNav === '报告'}]">内容记忆</span><b>›</b><span :class="['trail-node', {active: activeNav === '对话'}]">{{ activeNav === '对话' ? '观众对话' : '视频复盘' }}</span></section>
     <nav class="nav"><button v-for="item in ['视频','报告','对话','概览']" :key="item" :class="{active: activeNav === item}" @click="activeNav = item">{{ item }}</button></nav>
@@ -68,5 +71,6 @@ function finishImport() { importing.value = false; progress.value = 100; stageIn
       <div class="video-list"><article v-for="video in videos" :key="video.title" class="video-row"><div class="cover">▶</div><div class="video-info"><strong>{{ video.title }}</strong><small>{{ video.meta }}</small></div><span class="score">{{ video.score }}</span><span :class="['status', video.status === '分析中' ? 'working' : '']">{{ video.status }}</span><button class="row-action">{{ video.status === '已完成' ? '查看报告' : '查看任务' }} ›</button></article></div>
       <div class="provider-line"><span class="tiny-robot">✦</span><span>AI 线路</span><b>{{ providers[0].name }}</b><small>{{ providers[0].model }}</small><span class="line">↔</span><b>{{ providers[1].name }}</b><small>{{ providers[1].state }}</small><button class="link-btn">管理线路</button></div>
     </section>
+    <div v-if="keyDialog" class="key-backdrop" @click.self="keyDialog=false"><form class="key-modal" @submit.prevent="saveKey"><button type="button" class="key-close" @click="keyDialog=false">×</button><span class="eyebrow">AI ROUTING</span><h2>配置 AI 线路</h2><p>密钥只发送到 EchoLens 后端，列表只显示掩码。</p><div v-for="item in savedKeys" :key="item.id" class="saved-key"><b>{{ item.displayName || item.provider }}</b><small>{{ item.provider }} · {{ item.maskedKey }}</small></div><input v-model="keyValue" type="password" placeholder="输入 API Key" required/><button class="primary" type="submit">保存线路</button><small v-if="keyNotice" class="key-notice">{{ keyNotice }}</small></form></div>
   </main>
 </template>
