@@ -42,6 +42,14 @@ func (s *Server) importCreatorHandler(w http.ResponseWriter, r *http.Request) {
 		if s.contentRepo != nil {
 			_ = s.contentRepo.SaveVideo(context.Background(), video)
 		}
+		if video.AID > 0 {
+			comments, commentErr := s.bilibili.FetchComments(context.Background(), video.BVID, video.AID, 1)
+			if commentErr == nil && s.corpusRepo != nil {
+				for _, artifact := range comments {
+					_ = s.corpusRepo.Save(context.Background(), artifact)
+				}
+			}
+		}
 	}
 	s.tasksList(w, r)
 }

@@ -21,6 +21,7 @@ type Server struct {
 	persister   tasks.Persister
 	content     *content.Store
 	contentRepo *content.Repository
+	corpusRepo  *content.CorpusRepository
 	processor   *tasks.Processor
 	router      *ai.Router
 	bilibili    *collector.BilibiliClient
@@ -29,9 +30,12 @@ type Server struct {
 func NewServer() *Server                               { return newServer(nil, nil) }
 func NewServerWithPersister(p tasks.Persister) *Server { return newServer(p, nil) }
 func NewServerWithDB(db *sql.DB) *Server {
-	return newServer(tasks.NewRepository(db), content.NewRepository(db))
+	return newServerWithRepos(tasks.NewRepository(db), content.NewRepository(db), content.NewCorpusRepository(db))
 }
 func newServer(persister tasks.Persister, contentRepo *content.Repository) *Server {
+	return newServerWithRepos(persister, contentRepo, nil)
+}
+func newServerWithRepos(persister tasks.Persister, contentRepo *content.Repository, corpusRepo *content.CorpusRepository) *Server {
 	r := ai.NewRegistry()
 	r.Register(ai.NewMockProvider(ai.Config{Name: "mock", Protocol: ai.ProtocolOpenAICompatible, Model: "echolens-mock"}))
 	routes := []ai.Route{}
@@ -49,7 +53,7 @@ func newServer(persister tasks.Persister, contentRepo *content.Repository) *Serv
 	vault, _ := ai.NewKeyVault(secret)
 	store := tasks.NewStore()
 	router := ai.NewRouter(r, map[string][]ai.Route{"conversation": routes, "analysis": routes})
-	return &Server{tasks: store, providers: r, router: router, keys: ai.NewKeyStore(vault), persister: persister, content: content.NewStore(), contentRepo: contentRepo, processor: &tasks.Processor{Store: store, Persist: persister}, bilibili: collector.NewBilibiliClient(os.Getenv("ECHOLENS_BILIBILI_API_URL"))}
+	return &Server{tasks: store, providers: r, router: router, keys: ai.NewKeyStore(vault), persister: persister, content: content.NewStore(), contentRepo: contentRepo, corpusRepo: corpusRepo, processor: &tasks.Processor{Store: store, Persist: persister}, bilibili: collector.NewBilibiliClient(os.Getenv("ECHOLENS_BILIBILI_API_URL"))}
 }
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
