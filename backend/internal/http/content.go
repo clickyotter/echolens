@@ -98,5 +98,11 @@ func (s *Server) conversationsHandler(w http.ResponseWriter, r *http.Request) {
 			opening = result.Content
 		}
 	}
-	writeJSON(w, 201, map[string]any{"conversationId": fmt.Sprintf("conv-%d", time.Now().UnixNano()), "reply": opening})
+	conversationID := fmt.Sprintf("conv-%d", time.Now().UnixNano())
+	if s.conversationRepo != nil {
+		_ = s.conversationRepo.SaveConversation(r.Context(), content.ConversationRecord{ID: conversationID, CreatorUID: body.CreatorUID, PersonaID: body.PersonaID})
+		_ = s.conversationRepo.SaveMessage(r.Context(), content.MessageRecord{ConversationID: conversationID, Role: "user", Content: body.Message, Provider: "router"})
+		_ = s.conversationRepo.SaveMessage(r.Context(), content.MessageRecord{ConversationID: conversationID, Role: "assistant", Content: opening, Provider: "router"})
+	}
+	writeJSON(w, 201, map[string]any{"conversationId": conversationID, "reply": opening})
 }
