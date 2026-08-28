@@ -231,8 +231,10 @@ func withCORS(next http.Handler) http.Handler {
 		if origin == "" {
 			origin = "http://127.0.0.1:5174"
 		}
-		if r.Header.Get("Origin") == origin {
-			w.Header().Set("Access-Control-Allow-Origin", origin)
+		requestOrigin := r.Header.Get("Origin")
+		if requestOrigin == origin || strings.HasPrefix(requestOrigin, "chrome-extension://") {
+			w.Header().Set("Access-Control-Allow-Origin", requestOrigin)
+			w.Header().Add("Vary", "Origin")
 		}
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, Idempotency-Key")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")

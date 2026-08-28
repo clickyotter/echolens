@@ -29,6 +29,16 @@ func TestTaskCreationEnqueuesWhenConfigured(t *testing.T) {
 		t.Fatalf("invalid task response: %v %s", err, res.Body.String())
 	}
 }
+func TestCorsAllowsChromeExtensionOrigin(t *testing.T) {
+	req := httptest.NewRequest(http.MethodOptions, "/healthz", nil)
+	req.Header.Set("Origin", "chrome-extension://test-extension")
+	res := httptest.NewRecorder()
+	NewServer().Routes().ServeHTTP(res, req)
+	if res.Code != http.StatusNoContent || res.Header().Get("Access-Control-Allow-Origin") != "chrome-extension://test-extension" {
+		t.Fatalf("unexpected cors: %d %q", res.Code, res.Header().Get("Access-Control-Allow-Origin"))
+	}
+}
+
 func TestTaskCreationUsesLocalProcessorWithoutQueue(t *testing.T) {
 	s := NewServer()
 	req := httptest.NewRequest(http.MethodPost, "/v1/tasks", nil)
