@@ -38,7 +38,9 @@ func NewServerWithDB(db *sql.DB) *Server {
 }
 func NewServerWithQueue(queue interface {
 	Enqueue(context.Context, tasks.Progress) error
-}) *Server { return newServerWithRepos(nil, nil, nil, queue) }
+}) *Server {
+	return newServerWithRepos(nil, nil, nil, queue)
+}
 func NewServerWithDBAndQueue(db *sql.DB, queue interface {
 	Enqueue(context.Context, tasks.Progress) error
 }) *Server {
@@ -212,7 +214,13 @@ func writeError(w http.ResponseWriter, status int, code, message string) {
 }
 func withCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
+		origin := os.Getenv("ECHOLENS_ALLOWED_ORIGIN")
+		if origin == "" {
+			origin = "http://127.0.0.1:5174"
+		}
+		if r.Header.Get("Origin") == origin {
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+		}
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, Idempotency-Key")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 		if r.Method == http.MethodOptions {
