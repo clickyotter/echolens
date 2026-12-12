@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
 	"encoding/json"
 	"github.com/FlashPoint007/echolens/backend/internal/ai"
@@ -67,11 +68,10 @@ func newServerWithRepos(persister tasks.Persister, contentRepo *content.Reposito
 		}
 	}
 	routes = append(routes, ai.Route{Provider: "mock", Model: "echolens-mock"})
-	secret := []byte(os.Getenv("ECHOLENS_KEY_ENCRYPTION_SECRET"))
-	if len(secret) != 32 {
-		secret = []byte("01234567890123456789012345678901")
+	vault, err := ai.NewKeyVault(vaultKey(os.Getenv("ECHOLENS_KEY_ENCRYPTION_SECRET")))
+	if err != nil {
+		panic("cannot initialize the EchoLens key vault")
 	}
-	vault, _ := ai.NewKeyVault(secret)
 	store := tasks.NewStore()
 	router := ai.NewRouter(r, map[string][]ai.Route{"conversation": routes, "analysis": routes})
 	return &Server{tasks: store, providers: r, router: router, keys: ai.NewKeyStore(vault), persister: persister, content: content.NewStore(), contentRepo: contentRepo, corpusRepo: corpusRepo, corpus: content.NewCorpusStore(), processor: &tasks.Processor{Store: store, Persist: persister}, bilibili: collector.NewBilibiliClient(os.Getenv("ECHOLENS_BILIBILI_API_URL")), enqueuer: enqueuer}
@@ -244,4 +244,19 @@ func withCORS(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// The in-memory store only lives for this process. Never reuse a public example key.
+func vaultKey(configured string) []byte {
+	if configured == "" {
+		key := make([]byte, 32)
+		if _, err := rand.Read(key); err != nil {
+			panic("cannot generate an ephemeral vault key")
+		}
+		return key
+	}
+	if len(configured) != 32 {
+		panic("ECHOLENS_KEY_ENCRYPTION_SECRET must be exactly 32 bytes when set")
+	}
+	return []byte(configured)
 }

@@ -48,3 +48,19 @@ func TestTaskCreationUsesLocalProcessorWithoutQueue(t *testing.T) {
 		t.Fatalf("status=%d body=%s", res.Code, res.Body.String())
 	}
 }
+
+func TestVaultKeyDefaultsAndConfiguration(t *testing.T) {
+	first, second := vaultKey(""), vaultKey("")
+	if len(first) != 32 || len(second) != 32 || string(first) == string(second) {
+		t.Fatal("expected distinct 32-byte keys")
+	}
+	if string(vaultKey(string(first))) != string(first) {
+		t.Fatal("configured key was not preserved")
+	}
+	defer func() {
+		if recover() == nil {
+			t.Fatal("invalid configuration should stop startup")
+		}
+	}()
+	vaultKey("short")
+}

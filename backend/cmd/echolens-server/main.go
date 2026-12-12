@@ -53,7 +53,7 @@ func main() {
 	}
 	addr := os.Getenv("ECHOLENS_ADDR")
 	if addr == "" {
-		addr = ":8080"
+		addr = "127.0.0.1:8080"
 	}
 	log.Printf("EchoLens API listening on %s", addr)
 	log.Fatal(http.ListenAndServe(addr, server.Routes()))

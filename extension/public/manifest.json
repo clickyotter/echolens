@@ -1,1 +1,21 @@
-{"manifest_version":3,"name":"EchoLens · 回声镜","version":"0.1.0","description":"内容创作者的观众记忆与视频复盘工作台","action":{"default_title":"打开 EchoLens","default_popup":"index.html"},"side_panel":{"default_path":"index.html"},"permissions":["storage","notifications","sidePanel"],"host_permissions":[]}
+{
+  "manifest_version": 3,
+  "name": "EchoLens · 回声镜",
+  "version": "0.1.0",
+  "description": "内容创作者的观众记忆与视频复盘工作台",
+  "action": {
+    "default_title": "打开 EchoLens",
+    "default_popup": "index.html"
+  },
+  "side_panel": {
+    "default_path": "index.html"
+  },
+  "permissions": [
+    "storage",
+    "notifications",
+    "sidePanel"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ]
+}

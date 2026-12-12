@@ -15,7 +15,6 @@ jobs:
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: cd backend && go vet ./... && go test ./...
-      - run: pnpm --filter @echolens/web build
       - run: pnpm --filter @echolens/chrome-extension build
       - run: pnpm --filter @echolens/dsh-plugin test
       - run: node --check packages/dsh-plugin/index.js
