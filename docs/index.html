@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>EchoLens 回声镜 · B 站视频复盘助手</title>
+    <meta
+      name="description"
+      content="从 B 站评论和弹幕里找到观众的疑问、喜欢的片段和下一期选题。体验一份模拟复盘，或在本地运行 EchoLens。"
+    />
+    <meta property="og:image" content="https://clickyotter.github.io/echolens/voice.webp" />
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="site.css" />
+    <script defer src="site.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#top">
+        <img width="37" height="37" alt="" src="mark.svg" />
+        EchoLens
+      </a>
+      <nav>
+        <a href="#report">体验复盘</a>
+        <a href="#start">本地部署</a>
+        <a class="repo" href="https://github.com/clickyotter/echolens">GitHub ↗</a>
+      </nav>
+    </header>
+    <main id="top">
+      <section class="hero">
+        <div class="lead">
+          <small>
+            <i></i>
+            回声镜 &nbsp; / &nbsp; B 站创作者工具
+          </small>
+          <h1>
+            看懂评论和弹幕
+            <span>找准下一期选题</span>
+          </h1>
+          <p>EchoLens 用 AI 整理视频反馈。看看观众在哪一秒有疑问、最喜欢哪一段，再决定下期拍什么。</p>
+          <div class="actions">
+            <a class="primary" href="#report">体验互动复盘　↓</a>
+            <a href="#start">本地运行　↗</a>
+          </div>
+        </div>
+        <img class="voice" src="voice.webp" fetchpriority="high" alt="蓝色玻璃对话气泡、声波和一枚爱心" />
+      </section>
+      <section id="report">
+        <div class="sectionHead">
+          <div>
+            <small>01 &nbsp; / &nbsp; INTERACTIVE REPORT</small>
+            <h2>听见观众的弦外之音</h2>
+          </div>
+          <p>
+            切换视频，试读三份模拟报告。
+            <br />
+            仅演示复盘思路，不读取账号数据。
+          </p>
+        </div>
+        <div id="tabs" role="group" aria-label="切换模拟视频">
+          <button aria-pressed="true">夜景摄影</button>
+          <button aria-pressed="false">独立游戏开发</button>
+          <button aria-pressed="false">周末骑行</button>
+        </div>
+        <div class="sheet" aria-live="polite">
+          <div class="left">
+            <small>
+              观众反馈 &nbsp; / &nbsp;
+              <span id="count"></span>
+            </small>
+            <h3 id="title"></h3>
+            <div id="rail"></div>
+            <div id="key"></div>
+            <ul id="comments"></ul>
+          </div>
+          <div class="right">
+            <small>✦　选题建议</small>
+            <h3 id="hook"></h3>
+            <p id="why"></p>
+            <button id="copyIdea">复制选题　⧉</button>
+          </div>
+        </div>
+      </section>
+      <section id="start">
+        <div>
+          <small>02 &nbsp; / &nbsp; LOCAL SETUP</small>
+          <h2>在本地打开回声镜</h2>
+          <p>
+            用 Go 1.25 启动 API。默认使用内存和模拟模型，无需密钥。
+            <br />
+            接入真实模型、安装扩展和 DSH 插件请查看仓库说明。
+          </p>
+          <a href="https://github.com/clickyotter/echolens#readme">阅读部署指南 ↗</a>
+          　
+          <a href="https://github.com/clickyotter/echolens/blob/main/docs/api-contract.md">API 文档 ↗</a>
+        </div>
+        <div class="code">
+          <button id="copyCode">复制命令</button>
+          <b>TERMINAL</b>
+          <pre id="cmd">
+git clone https://github.com/clickyotter/echolens.git
+cd echolens/backend
+go run ./cmd/echolens-server</pre
+          >
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a class="brand" href="#top">
+        <img width="28" height="28" alt="" src="mark.svg" />
+        EchoLens
+      </a>
+      <a href="https://clickyotter.github.io/">水獭的个人主页 ↗</a>
+    </footer>
+  </body>
+</html>
