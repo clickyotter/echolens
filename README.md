@@ -59,7 +59,8 @@ pnpm --filter @echolens/chrome-extension build
 
 1. 向 `POST /v1/import?uid=<UID>&corpusLimit=3` 传入创作者 UID。导入依赖平台可用性和访问范围。
 2. 用 `GET /v1/creators/<UID>/videos` 确定视频，再通过 [语料接口](docs/api-contract.md) 核对实际采集到的内容。
-3. 用 `POST /v1/analysis` 发起分析，按返回的运行 ID 读取 `GET /v1/analysis/<runId>/report`。检查模型来源和原始反馈，再决定是否采纳结论。
+3. 向 `POST /v1/analysis` 提交 JSON `{"bvid":"你的视频编号","includeFeedback":true}`。这是明确允许把反馈样本发送给已配置模型的开关。每类最多 20 条，每条最多 200 个字符，原文可能含个人信息，请先核对。没有反馈会返回 `422 NO_FEEDBACK`。省略开关时不发送观众原文。
+4. 核对响应中的 `provider` 与 `feedbackCount`，按返回的运行 ID 读取 `GET /v1/analysis/<runId>/report`。样本只反映部分观众的声音。
 
 当前为开发版。部分路径包含演示数据，真实接口的返回量、权限和模型可用性会影响结果。不要把样例、缺失的语料或模拟回退当作真实统计。
 
